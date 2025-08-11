@@ -1,0 +1,62 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation, PillowWriter
+
+# === Parameters ===
+a0 = 1.0        # Bohr radius (in atomic units for simplicity)
+n_points = 500  # number of electron positions to simulate
+
+# === Probability density function for hydrogen 2p_x orbital ===
+# ψ_2px ∝ r * exp(-r/(2a0)) * sin(θ) * cos(φ)
+# Probability density P(r, θ, φ) ∝ ψ^2
+def hydrogen_2px_pdf(r, theta, phi):
+    return (r**2) * np.exp(-r / a0) * (np.sin(theta) * np.cos(phi))**2
+
+# === Rejection sampling for generating electron positions ===
+def sample_points_2px(n):
+    r_max = 15 * a0
+    points = []
+    while len(points) < n:
+        # Generate trial spherical coordinates
+        r_try = np.random.rand() * r_max
+        theta_try = np.arccos(1 - 2 * np.random.rand())  # uniform over sphere
+        phi_try = 2 * np.pi * np.random.rand()
+
+        # Random threshold for rejection sampling
+        y_try = np.random.rand()
+
+        # Accept point if below probability density
+        if y_try < hydrogen_2px_pdf(r_try, theta_try, phi_try):
+            x = r_try * np.sin(theta_try) * np.cos(phi_try)
+            y = r_try * np.sin(theta_try) * np.sin(phi_try)
+            z = r_try * np.cos(theta_try)
+            points.append((x, y, z))
+    return np.array(points)
+
+# === Generate points ===
+points = sample_points_2px(n_points)
+
+# === Set up 3D animation ===
+#change to dark mode
+plt.style.use('dark_background')
+fig = plt.figure(figsize=(5, 5))
+ax = fig.add_subplot(111, projection='3d')
+ax.set_xlim(-10, 10)
+ax.set_ylim(-10, 10)
+ax.set_zlim(-10, 10)
+ax.axis('off')
+ax.set_title("Monte Carlo-simulering av vätets 2p$_x$-orbital", fontsize=10)
+
+scatter = ax.scatter([], [], [], s=5, alpha=0.6, c='blue')
+
+# === Animation update function ===
+def update(frame):
+    current_points = points[:frame + 1]
+    scatter._offsets3d = (current_points[:, 0], current_points[:, 1], current_points[:, 2])
+    return scatter,
+
+# === Create and save animation ===
+ani = FuncAnimation(fig, update, frames=n_points, interval=10, blit=False)
+ani.save(r"C:\Users\Tove Tiedemann\Downloads\hydrogen_2px_montecarlo.gif", writer=PillowWriter(fps=20))
+
+print("Animation saved as hydrogen_2px_montecarlo.gif")
